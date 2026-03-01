@@ -1,16 +1,31 @@
+# =====================
 # Python
+# =====================
 venv/
+backend/venv/
 __pycache__/
 *.pyc
+*.pyo
+*.pyd
+
+# Environment
 .env
 
+# =====================
+# Generated / Runtime Files
+# =====================
+backend/generated/
+backend/temp_uploads/
+backend/uploads/
+
+# =====================
 # Node
+# =====================
 node_modules/
 dist/
 
+# =====================
 # OS
+# =====================
 .DS_Store
 Thumbs.db
-
-# Uploaded documents
-backend/uploads/
