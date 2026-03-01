@@ -13,51 +13,97 @@ from app.llm.groq_client import generate_answer
 router = APIRouter(prefix="/rag", tags=["RAG"])
 
 
-# ✅ REQUEST SCHEMA
+# -----------------------------
+# REQUEST SCHEMA
+# -----------------------------
 class RagRequest(BaseModel):
     query: str
     conversation_id: Optional[int] = None
-    top_k: int = 7
+    top_k: int = 5
 
 
+# -----------------------------
+# SAFE COSINE SIMILARITY
+# -----------------------------
 def cosine_similarity(a, b):
-    a = np.array(a)
-    b = np.array(b)
+    a = np.array(a).reshape(-1)
+    b = np.array(b).reshape(-1)
+
+    if np.linalg.norm(a) == 0 or np.linalg.norm(b) == 0:
+        return 0.0
+
     return float(np.dot(a, b) / (np.linalg.norm(a) * np.linalg.norm(b)))
 
 
+# -----------------------------
+# MAIN RAG ENDPOINT
+# -----------------------------
 @router.post("/answer")
 def rag_answer(
-    payload: RagRequest,                # ✅ JSON BODY
+    payload: RagRequest,
     user_id: int = Depends(get_current_user_id)
 ):
     db = SessionLocal()
+
     try:
         query = payload.query
         top_k = payload.top_k
 
-        query_embedding = get_embedding(query)
+        # 1️⃣ Embed query
+        query_embedding = np.array(get_embedding(query)).reshape(-1)
 
+        # 2️⃣ Get only user's chunks
         chunks = (
             db.query(DocumentChunk)
-            .join(Document)
+            .join(Document, Document.id == DocumentChunk.document_id)
             .filter(Document.user_id == user_id)
             .all()
         )
 
+        if not chunks:
+            return {
+                "answer": "No documents uploaded.",
+                "chunks_used": 0
+            }
+
         scored_chunks = []
+
+        # 3️⃣ Score each chunk
         for chunk in chunks:
-            if chunk.embedding:
-                score = cosine_similarity(query_embedding, chunk.embedding)
-                scored_chunks.append((score, chunk.text))
+            if not chunk.embedding:
+                continue
 
-        scored_chunks.sort(reverse=True)
-        top_chunks = [text for score, text in scored_chunks[:top_k] if score >= 0.15]
+            chunk_embedding = np.array(chunk.embedding).reshape(-1)
 
-        if not top_chunks:
-            answer = "No relevant information found."
-        else:
-            answer = generate_answer(query, "\n\n".join(top_chunks))
+            if len(chunk_embedding) != len(query_embedding):
+                continue
+
+            score = cosine_similarity(query_embedding, chunk_embedding)
+
+            scored_chunks.append({
+                "score": score,
+                "text": chunk.text
+            })
+
+        if not scored_chunks:
+            return {
+                "answer": "No valid embeddings found.",
+                "chunks_used": 0
+            }
+
+        # 4️⃣ Sort by similarity
+        scored_chunks.sort(key=lambda x: x["score"], reverse=True)
+
+        # DEBUG (optional)
+        print("Top 3 scores:", [s["score"] for s in scored_chunks[:3]])
+
+        # 5️⃣ Select top K
+        top_chunks = [item["text"] for item in scored_chunks[:top_k]]
+
+        context = "\n\n".join(top_chunks)
+
+        # 6️⃣ Generate final answer
+        answer = generate_answer(query, context)
 
         return {
             "answer": answer,

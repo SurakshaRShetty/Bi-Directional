@@ -8,7 +8,8 @@ export default function LoginPage() {
   const [error, setError] = useState("");
   const navigate = useNavigate();
 
-  const handleLogin = async () => {
+  const handleLogin = async (e) => {
+    e.preventDefault();
     try {
       setError("");
 
@@ -17,17 +18,19 @@ export default function LoginPage() {
       formData.append("password", password);
 
       const res = await api.post("/auth/login", formData);
+
+      // ✅ STORE TOKEN CORRECTLY
       localStorage.setItem("access_token", res.data.access_token);
 
-      navigate("/upload");
-    } catch {
+      navigate("/dashboard");
+    } catch (err) {
       setError("Invalid email or password");
     }
   };
 
   return (
     <div style={styles.page}>
-      <div style={styles.card}>
+      <form style={styles.card} onSubmit={handleLogin}>
         <h2>Login</h2>
 
         <input
@@ -45,7 +48,7 @@ export default function LoginPage() {
           onChange={(e) => setPassword(e.target.value)}
         />
 
-        <button style={styles.button} onClick={handleLogin}>
+        <button type="submit" style={styles.button}>
           Login
         </button>
 
@@ -57,7 +60,7 @@ export default function LoginPage() {
             Signup
           </span>
         </p>
-      </div>
+      </form>
     </div>
   );
 }

@@ -6,7 +6,7 @@ client = Groq(api_key=os.getenv("GROQ_API_KEY"))
 def generate_answer(query: str, context: str) -> str:
     response = client.chat.completions.create(
         model="llama-3.1-8b-instant",
-        messages=[
+        messages=[  
             {
                 "role": "system",
                 "content": (

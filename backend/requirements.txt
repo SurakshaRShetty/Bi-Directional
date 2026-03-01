@@ -1,14 +1,21 @@
 fastapi
 uvicorn
+python-dotenv
+python-multipart
+
 sqlalchemy
 psycopg2-binary
 pgvector
-passlib[bcrypt]
-bcrypt==3.2.2
-python-jose
-email-validator
-pydantic
-python-multipart
-pypdf
-python-dotenv
 
+python-jose
+passlib[bcrypt]
+
+numpy
+
+transformers
+torch
+Pillow
+PyMuPDF
+pip install reportlab
+
+ffmpeg-python

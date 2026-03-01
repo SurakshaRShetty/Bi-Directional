@@ -58,7 +58,7 @@ def upload_document(
         for index, chunk_text_content in enumerate(chunks):
             embedding = get_embedding(chunk_text_content)
 
-            # 🔥 GUARANTEE FLAT VECTOR
+            # Ensure flat vector
             if isinstance(embedding, list) and len(embedding) > 0 and isinstance(embedding[0], list):
                 embedding = embedding[0]
 
