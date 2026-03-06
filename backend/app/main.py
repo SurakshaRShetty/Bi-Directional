@@ -31,7 +31,10 @@ app.mount("/generated", StaticFiles(directory="generated"), name="generated")
 # ✅ Then middleware
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173"],
+    allow_origins=[
+        "http://localhost:5173",
+        "http://127.0.0.1:5173"
+    ],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -59,3 +62,4 @@ def root():
 @app.get("/me")
 def get_me(user_id: int = Depends(get_current_user_id)):
     return {"message": "You are authenticated", "user_id": user_id}
+

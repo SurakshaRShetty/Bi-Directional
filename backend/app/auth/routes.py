@@ -1,8 +1,9 @@
 from fastapi import APIRouter, HTTPException, Depends, status
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
+from datetime import datetime
 
-from app.database import SessionLocal, get_db
+from app.database import get_db
 from app.models.user import User
 from app.models.refresh_token import RefreshToken
 from app.auth.schemas import SignupRequest
@@ -17,27 +18,22 @@ from app.core.security import (
 router = APIRouter(prefix="/auth", tags=["Auth"])
 
 
+# ------------------ SIGNUP ------------------
 @router.post("/signup")
-def signup(data: SignupRequest):
+def signup(data: SignupRequest, db: Session = Depends(get_db)):
+
     if not data.email.endswith("@gmail.com"):
         raise HTTPException(
             status_code=400,
             detail="Only Gmail allowed",
         )
 
-    db = SessionLocal()
-
-    existing_user = (
-        db.query(User)
-        .filter(User.email == data.email)
-        .first()
-    )
+    existing_user = db.query(User).filter(User.email == data.email).first()
 
     if existing_user:
-        db.close()
         raise HTTPException(
             status_code=400,
-            detail="User already exists",
+            detail="Email already registered",
         )
 
     user = User(
@@ -49,7 +45,6 @@ def signup(data: SignupRequest):
     db.add(user)
     db.commit()
     db.refresh(user)
-    db.close()
 
     return {
         "message": "User registered successfully",
@@ -57,16 +52,14 @@ def signup(data: SignupRequest):
     }
 
 
+# ------------------ LOGIN ------------------
 @router.post("/login")
 def login(
     form_data: OAuth2PasswordRequestForm = Depends(),
     db: Session = Depends(get_db),
 ):
-    user = (
-        db.query(User)
-        .filter(User.email == form_data.username)
-        .first()
-    )
+
+    user = db.query(User).filter(User.email == form_data.username).first()
 
     if not user or not verify_password(
         form_data.password,
@@ -78,37 +71,48 @@ def login(
         )
 
     access_token = create_access_token(
-        {"sub": str(user.id)},
+        {"sub": str(user.id)}
     )
+
+    refresh_token = create_refresh_token()
+
+    db.add(
+        RefreshToken(
+            user_id=user.id,
+            token=refresh_token,
+            expires_at=refresh_token_expiry(),
+            revoked=False,
+        )
+    )
+
+    db.commit()
 
     return {
         "access_token": access_token,
+        "refresh_token": refresh_token,
         "token_type": "bearer",
     }
 
 
+# ------------------ REFRESH ------------------
 @router.post("/refresh")
-def refresh_token(refresh_token: str):
-    db = SessionLocal()
+def refresh(refresh_token: str, db: Session = Depends(get_db)):
 
-    token_entry = (
-        db.query(RefreshToken)
-        .filter(
-            RefreshToken.token == refresh_token,
-            RefreshToken.revoked == False,
-        )
-        .first()
-    )
+    token_entry = db.query(RefreshToken).filter(
+        RefreshToken.token == refresh_token,
+        RefreshToken.revoked == False
+    ).first()
 
-    if not token_entry or token_entry.expires_at < refresh_token_expiry(days=0):
-        db.close()
-        raise HTTPException(
-            status_code=401,
-            detail="Invalid or expired refresh token",
-        )
+    if not token_entry:
+        raise HTTPException(status_code=401, detail="Invalid refresh token")
 
+    if token_entry.expires_at < datetime.utcnow():
+        raise HTTPException(status_code=401, detail="Refresh token expired")
+
+    # revoke old token
     token_entry.revoked = True
 
+    # generate new
     new_refresh = create_refresh_token()
 
     db.add(
@@ -121,11 +125,10 @@ def refresh_token(refresh_token: str):
     )
 
     access_token = create_access_token(
-        data={"sub": str(token_entry.user_id)},
+        {"sub": str(token_entry.user_id)}
     )
 
     db.commit()
-    db.close()
 
     return {
         "access_token": access_token,
@@ -134,22 +137,16 @@ def refresh_token(refresh_token: str):
     }
 
 
+# ------------------ LOGOUT ------------------
 @router.post("/logout")
-def logout(refresh_token: str):
-    db = SessionLocal()
+def logout(refresh_token: str, db: Session = Depends(get_db)):
 
-    token_entry = (
-        db.query(RefreshToken)
-        .filter(RefreshToken.token == refresh_token)
-        .first()
-    )
+    token_entry = db.query(RefreshToken).filter(
+        RefreshToken.token == refresh_token
+    ).first()
 
     if token_entry:
         token_entry.revoked = True
         db.commit()
 
-    db.close()
-
-    return {
-        "message": "Logged out successfully",
-    }
+    return {"message": "Logged out successfully"}

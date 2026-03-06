@@ -1,4 +1,4 @@
-def chunk_text(text: str, chunk_size: int = 1000, overlap: int = 200):
+def chunk_text(text: str, chunk_size: int = 1500, overlap: int = 150):
     chunks = []
     start = 0
 

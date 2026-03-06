@@ -43,7 +43,6 @@ export default function Voice() {
     recognitionRef.current.stop();
     setIsListening(false);
   };
-
   const handleConvert = async () => {
     if (!text.trim()) {
       alert("No text available");
@@ -52,14 +51,31 @@ export default function Voice() {
 
     const formData = new FormData();
     formData.append("text", text);
-    formData.append("mode", mode);
-    formData.append("font_name", selectedFont);
-    formData.append("font_size", fontSize);
-    formData.append("line_spacing", lineSpacing);
-    formData.append("margin", margin);
-    formData.append("letter_spacing", letterSpacing);
-    formData.append("dark", dark);
-    formData.append("ruled", ruled);
+
+    // TEXT MODE
+    // TEXT MODE
+    if (mode === "text") {
+      formData.append("font_name", "Helvetica");
+      formData.append("font_size", Number(fontSize));
+      formData.append("line_spacing", Number(lineSpacing));
+      formData.append("margin", Number(margin));
+      formData.append("letter_spacing", Number(letterSpacing));
+      formData.append("jitter", 0);
+      formData.append("dark", dark);
+      formData.append("ruled", ruled);
+    }
+
+    // HANDWRITING MODE
+    else {
+      formData.append("font_name", selectedFont);
+      formData.append("font_size", Number(fontSize));
+      formData.append("line_spacing", Number(lineSpacing));
+      formData.append("margin", Number(margin));
+      formData.append("letter_spacing", Number(letterSpacing));
+      formData.append("jitter", 0.8);
+      formData.append("dark", dark);
+      formData.append("ruled", ruled);
+    }
 
     const token = localStorage.getItem("access_token");
 
@@ -77,9 +93,9 @@ export default function Voice() {
     }
 
     const data = await response.json();
+
     window.open("http://127.0.0.1:8000" + data.download_url);
   };
-
   return (
     <div style={{ padding: "40px" }}>
       <h2>🎤 Voice to Text / Handwriting</h2>

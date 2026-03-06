@@ -1,15 +1,16 @@
 import { useState } from "react";
+import "./HandwritingUI.css";
 
 export default function TextToHandwriting() {
   const [text, setText] = useState("");
   const [file, setFile] = useState(null);
   const [selectedFont, setSelectedFont] = useState("patrick");
 
-  const [fontSize, setFontSize] = useState(16);
-  const [lineSpacing, setLineSpacing] = useState(25);
+  const [fontSize, setFontSize] = useState(20);
+  const [lineSpacing, setLineSpacing] = useState(28);
   const [margin, setMargin] = useState(50);
-  const [jitter, setJitter] = useState(1);
-  const [letterSpacing, setLetterSpacing] = useState(0);
+  const [jitter, setJitter] = useState(0.8);
+  const [letterSpacing, setLetterSpacing] = useState(-0.3);
   const [dark, setDark] = useState(true);
   const [ruled, setRuled] = useState(false);
 
@@ -20,8 +21,6 @@ export default function TextToHandwriting() {
     }
 
     const formData = new FormData();
-
-    // 🔥 IMPORTANT LINE (THIS FIXES YOUR ISSUE)
     formData.append("mode", "handwriting");
 
     if (file) {
@@ -39,27 +38,22 @@ export default function TextToHandwriting() {
     formData.append("dark", dark);
     formData.append("ruled", ruled);
 
-    const token = localStorage.getItem("access_token");
-
     try {
       const response = await fetch(
         "http://127.0.0.1:8000/handwriting/convert",
         {
           method: "POST",
-          headers: {
-            Authorization: "Bearer " + token,
-          },
           body: formData,
         },
       );
 
+      const data = await response.json();
+
       if (!response.ok) {
-        const err = await response.json();
-        alert(err.detail);
+        alert(data.detail);
         return;
       }
 
-      const data = await response.json();
       window.open(`http://127.0.0.1:8000${data.download_url}`);
     } catch (error) {
       alert("Conversion failed");
@@ -67,91 +61,106 @@ export default function TextToHandwriting() {
   };
 
   return (
-    <div style={{ padding: "40px" }}>
-      <h2>📝 Text → Handwritten</h2>
-      <textarea
-        rows="6"
-        cols="60"
-        placeholder="Enter text here..."
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-      />
-      <br />
-      <br />
-      <input
-        type="file"
-        accept=".txt,.pdf"
-        onChange={(e) => setFile(e.target.files[0])}
-      />
-      <br />
-      <br />
-      <select
-        value={selectedFont}
-        onChange={(e) => setSelectedFont(e.target.value)}
-      >
-        <option value="patrick">Patrick</option>
-        <option value="caveat">Caveat</option>
-        <option value="indie">Indie</option>
-      </select>
-      <br />
-      <br />
-      Font Size:
-      <input
-        type="number"
-        value={fontSize}
-        onChange={(e) => setFontSize(e.target.value)}
-      />
-      <br />
-      <br />
-      Line Spacing:
-      <input
-        type="number"
-        value={lineSpacing}
-        onChange={(e) => setLineSpacing(e.target.value)}
-      />
-      <br />
-      <br />
-      Margin:
-      <input
-        type="number"
-        value={margin}
-        onChange={(e) => setMargin(e.target.value)}
-      />
-      <br />
-      <br />
-      Jitter:
-      <input
-        type="number"
-        value={jitter}
-        onChange={(e) => setJitter(e.target.value)}
-      />
-      <br />
-      <br />
-      Letter Spacing:
-      <input
-        type="number"
-        value={letterSpacing}
-        onChange={(e) => setLetterSpacing(e.target.value)}
-      />
-      <br />
-      <br />
-      Dark Ink:
-      <input
-        type="checkbox"
-        checked={dark}
-        onChange={(e) => setDark(e.target.checked)}
-      />
-      <br />
-      <br />
-      Ruled Paper:
-      <input
-        type="checkbox"
-        checked={ruled}
-        onChange={(e) => setRuled(e.target.checked)}
-      />
-      <br />
-      <br />
-      <button onClick={handleConvert}>Convert to PDF</button>
+    <div className="hw-container">
+      <div className="hw-card">
+        <h2>✍ Text → Handwriting</h2>
+
+        <textarea
+          placeholder="Type your text here..."
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+        />
+
+        <input
+          type="file"
+          accept=".txt,.pdf"
+          onChange={(e) => setFile(e.target.files[0])}
+        />
+
+        <div className="hw-controls">
+          <select
+            value={selectedFont}
+            onChange={(e) => setSelectedFont(e.target.value)}
+          >
+            <option value="patrick">Patrick</option>
+            <option value="caveat">Caveat</option>
+            <option value="indie">Indie</option>
+            <option value="shadows">Shadows</option>
+            <option value="dancing">Dancing</option>
+            <option value="gloria">Gloria</option>
+            <option value="architects">Architects</option>
+            <option value="kalam">Kalam</option>
+            <option value="homemade">Homemade</option>
+          </select>
+
+          <div>
+            <label>Font Size</label>
+            <input
+              type="number"
+              value={fontSize}
+              onChange={(e) => setFontSize(e.target.value)}
+            />
+          </div>
+
+          <div>
+            <label>Line Spacing</label>
+            <input
+              type="number"
+              value={lineSpacing}
+              onChange={(e) => setLineSpacing(e.target.value)}
+            />
+          </div>
+
+          <div>
+            <label>Margin</label>
+            <input
+              type="number"
+              value={margin}
+              onChange={(e) => setMargin(e.target.value)}
+            />
+          </div>
+
+          <div>
+            <label>Jitter</label>
+            <input
+              type="number"
+              step="0.1"
+              value={jitter}
+              onChange={(e) => setJitter(e.target.value)}
+            />
+          </div>
+
+          <div>
+            <label>Letter Spacing</label>
+            <input
+              type="number"
+              step="0.1"
+              value={letterSpacing}
+              onChange={(e) => setLetterSpacing(e.target.value)}
+            />
+          </div>
+
+          <label>
+            <input
+              type="checkbox"
+              checked={dark}
+              onChange={() => setDark(!dark)}
+            />
+            Dark Ink
+          </label>
+
+          <label>
+            <input
+              type="checkbox"
+              checked={ruled}
+              onChange={() => setRuled(!ruled)}
+            />
+            Ruled Paper
+          </label>
+        </div>
+
+        <button onClick={handleConvert}>Convert to Handwriting PDF</button>
+      </div>
     </div>
   );
 }

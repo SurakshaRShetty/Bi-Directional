@@ -6,6 +6,7 @@ from app.models.document_chunk import DocumentChunk
 from app.models.document import Document
 from app.llm.groq_client import generate_answer
 import numpy as np
+from app.core.local_embeddings import get_embedding
 
 router = APIRouter(prefix="/chat", tags=["Chat"])
 
@@ -41,7 +42,7 @@ def ask_question(
         if not chunks:
             return {"answer": "No document chunks found."}
 
-        query_embedding = np.array(payload.question)
+        query_embedding = np.array(get_embedding(payload.question))
 
         scored = []
         for chunk in chunks:

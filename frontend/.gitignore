@@ -1,3 +1,38 @@
+# -----------------------
+# Python
+# -----------------------
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.sqlite3
+*.db
+
+# Virtual environment
+venv/
+.env/
+.env
+
+# Python build files
+build/
+develop-eggs/
+dist/
+downloads/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+
+# -----------------------
+# Node / React
+# -----------------------
+node_modules/
+dist/
+dist-ssr/
+*.local
+
 # Logs
 logs
 *.log
@@ -7,12 +42,9 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
-node_modules
-dist
-dist-ssr
-*.local
-
-# Editor directories and files
+# -----------------------
+# Editor files
+# -----------------------
 .vscode/*
 !.vscode/extensions.json
 .idea
@@ -22,3 +54,8 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# -----------------------
+# OS files
+# -----------------------
+Thumbs.db
